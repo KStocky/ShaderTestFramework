@@ -41,9 +41,10 @@
     {
       "name": "Clang",
       "inherits": "NinjaBase",
+      "toolchainFile": "${sourceDir}/cmake/ClangClToolchain.cmake",
       "cacheVariables": {
         "STF_DISABLE_UNITY_STF": false,
-        "CMAKE_CXX_COMPILER": "clang-cl"
+        "CMAKE_CXX_COMPILER": null
       },
       "vendor": {
         "microsoft.com/VisualStudioSettings/CMake/1.0": {
