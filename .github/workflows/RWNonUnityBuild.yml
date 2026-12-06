@@ -24,10 +24,5 @@ jobs:
       - name: setup devcmd
         uses: ilammy/msvc-dev-cmd@v1.13.0
 
-      - name: Log installed clang-cl versions
-        if: startsWith(matrix.workflow, 'Clang')
-        shell: pwsh
-        run: .\.github\scripts\LogClangVersions.ps1
-
       - name: Build non-unity"
         run: cmake --workflow --preset ${{ matrix.workflow }}
