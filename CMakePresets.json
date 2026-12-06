@@ -15,8 +15,7 @@
         "CMAKE_UNITY_BUILD": true,
         "STF_ENABLE_TESTING": true,
         "STF_INCLUDE_EXAMPLES": true,
-        "STF_STRICT_COMPILATION": true,
-        "CMAKE_CXX_COMPILER": "cl"
+        "STF_STRICT_COMPILATION": true
       },
       "architecture": {
         "value": "x64",
@@ -27,6 +26,7 @@
       "name": "Ninja",
       "inherits": "NinjaBase",
       "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "cl",
         "STF_DISABLE_UNITY_STF": false
       }
     },
@@ -35,6 +35,7 @@
       "inherits": "NinjaBase",
       "binaryDir": "buildNonUnity",
       "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "cl",
         "STF_DISABLE_UNITY_STF": true
       }
     },
@@ -43,8 +44,7 @@
       "inherits": "NinjaBase",
       "toolchainFile": "${sourceDir}/cmake/ClangClToolchain.cmake",
       "cacheVariables": {
-        "STF_DISABLE_UNITY_STF": false,
-        "CMAKE_CXX_COMPILER": null
+        "STF_DISABLE_UNITY_STF": false
       },
       "vendor": {
         "microsoft.com/VisualStudioSettings/CMake/1.0": {
