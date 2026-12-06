@@ -8,7 +8,7 @@ struct MyType
     float64_t b;
     bool c;
 
-    bool operator==(MyType Other)
+    bool operator==(MyType Other) const
     {
         return false;
     }

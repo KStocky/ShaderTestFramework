@@ -15,10 +15,12 @@ Shader Test Framework currently provides the following assertion functions in th
 1. `stf::IsTrue` - Takes a single argument. If it evaluates to true, the assertion passes
 2. `stf::IsFalse` - Takes a single argument. If it evaluates to false, the assertion passes
 3. `stf::AreEqual` - Takes two arguments of the EXACT same type. If calling `operator==` on these two arguments evaluates to true, the assertion passes
-4. `stf::NotEqual` - Takes two arguments of the EXACT same type. If calling `operator==` on these two arguments evaluates to false, the assertion passes
+4. `stf::NotEqual` - Takes two arguments of the EXACT same type. If calling `operator!=` on these two arguments evaluates to true, the assertion passes
 5. `stf::Fail` - Takes no arguments. Calling this will instantly add a failing assertion.
 
 The first 4 of these assertions can be used by any vector form of uint, int, float and bool. e.g. `stf::AreEqual(uint3(1,2,3), uint(1,2,3));` would compile and succeed. `stf::AreEqual(uint3(2,2,3), uint(1,2,3));` would compile and fail.
+
+For custom structs, mark the member comparison operator used by the assertion as `const`, for example `bool operator==(MyType Other) const`. The assertions compare `const` operands.
 
 ## The ASSERT Macro
 

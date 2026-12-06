@@ -62,13 +62,13 @@ SCENARIO("HLSLTests")
                     std::tuple
                     {
                         "OperatorBool",
-                        [](const EHLSLVersion InVer) { return InVer >= EHLSLVersion::v2021; },
+                        [](const EHLSLVersion) { return false; },
                         std::vector<std::wstring>{}
                     },
                     std::tuple
                     {
                         "OperatorInt",
-                        [](const EHLSLVersion InVer) { return InVer >= EHLSLVersion::v2021; },
+                        [](const EHLSLVersion) { return false; },
                         std::vector<std::wstring>{}
                     },
                     std::tuple

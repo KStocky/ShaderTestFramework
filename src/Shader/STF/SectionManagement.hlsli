@@ -91,7 +91,7 @@ namespace stf
             }
 
             template<typename T>
-            bool TryLoopScenario(const T InOnFirstEnter)
+            bool TryLoopScenario(T InOnFirstEnter)
             {
                 if (Sections[0].RunState == ESectionRunState::NeverEntered)
                 {
@@ -114,7 +114,7 @@ namespace stf
             }
 
             template<typename T>
-            bool TryEnterSection(const T InOnFirstEnter, int InID)
+            bool TryEnterSection(T InOnFirstEnter, int InID)
             {
                 if (Sections[InID].RunState == ESectionRunState::NeverEntered)
                 {

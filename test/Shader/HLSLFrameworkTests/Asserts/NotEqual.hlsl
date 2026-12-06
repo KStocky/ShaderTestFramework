@@ -3,7 +3,7 @@
 struct TestStruct
 {
     int Value;
-    bool operator!=(TestStruct InOther)
+    bool operator!=(TestStruct InOther) const
     {
         return Value != InOther.Value;
     }

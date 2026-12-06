@@ -22,7 +22,7 @@ struct Optional
         IsValid = true;
     }
 
-    T GetOrDefault(T InDefault)
+    T GetOrDefault(T InDefault) const
     {
         if (IsValid)
         {

@@ -17,7 +17,7 @@ struct MyIntsSpan
         return ret;
     }
 
-    bool operator==(MyIntsSpan)
+    bool operator==(MyIntsSpan) const
     {
         return false;
     }
