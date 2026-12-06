@@ -8,7 +8,7 @@
 #include <span>
 #include <vector>
 
-#include <d3dx12/d3dx12.h>
+#include "D3D12/D3DX12Includes.h"
 
 #include <dxgidebug.h>
 
@@ -370,53 +370,62 @@ namespace stf
 
     void GPUDevice::CacheHardwareInfo(ID3D12Device12* InDevice, IDXGIAdapter4* InAdapter)
     {
+        ComPtr<ID3D12Device17> device;
+        ThrowIfFailed(InDevice->QueryInterface(IID_PPV_ARGS(device.GetAddressOf())));
+
+        const auto checkFeatureSupport = [&device](D3D12_FEATURE InFeature, auto& OutData)
+        {
+            ThrowIfFailed(device->CheckFeatureSupport1(
+                InFeature, &OutData, static_cast<UINT>(sizeof(OutData)), D3D12SDKVersion));
+        };
+
         DXGI_ADAPTER_DESC3 adapterDesc;
 
         ThrowIfFailed(InAdapter->GetDesc3(&adapterDesc));
 
         D3D12_FEATURE_DATA_D3D12_OPTIONS options1{};
-        ThrowIfFailed(InDevice->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS, &options1, static_cast<uint32_t>(sizeof(options1))));
+        checkFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS, options1);
 
         D3D12_FEATURE_DATA_FEATURE_LEVELS featureLevels{};
         std::array levels{ D3D_FEATURE_LEVEL_12_0, D3D_FEATURE_LEVEL_12_1, D3D_FEATURE_LEVEL_12_2 };
         featureLevels.NumFeatureLevels = static_cast<uint32_t>(levels.size());
         featureLevels.pFeatureLevelsRequested = levels.data();
-        ThrowIfFailed(InDevice->CheckFeatureSupport(D3D12_FEATURE_FEATURE_LEVELS, &featureLevels, static_cast<uint32_t>(sizeof(featureLevels))));
+        checkFeatureSupport(D3D12_FEATURE_FEATURE_LEVELS, featureLevels);
 
         D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT virtualAddressSupport{};
-        ThrowIfFailed(InDevice->CheckFeatureSupport(D3D12_FEATURE_GPU_VIRTUAL_ADDRESS_SUPPORT, &virtualAddressSupport, static_cast<u32>(sizeof(virtualAddressSupport))));
+        checkFeatureSupport(D3D12_FEATURE_GPU_VIRTUAL_ADDRESS_SUPPORT, virtualAddressSupport);
 
         D3D12_FEATURE_DATA_SHADER_MODEL maxShaderModel{ .HighestShaderModel = D3D_HIGHEST_SHADER_MODEL };
-        ThrowIfFailed(InDevice->CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL, &maxShaderModel, static_cast<uint32_t>(sizeof(maxShaderModel))));
+        checkFeatureSupport(D3D12_FEATURE_SHADER_MODEL, maxShaderModel);
 
         D3D12_FEATURE_DATA_D3D12_OPTIONS1 waveOpInfo{};
-        ThrowIfFailed(InDevice->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS1, &waveOpInfo, static_cast<uint32_t>(sizeof(waveOpInfo))));
+        checkFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS1, waveOpInfo);
         D3D12_FEATURE_DATA_D3D12_OPTIONS2 options2{};
-        ThrowIfFailed(InDevice->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS2, &options2, static_cast<uint32_t>(sizeof(options2))));
+        checkFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS2, options2);
 
         D3D12_FEATURE_DATA_ROOT_SIGNATURE rootSigInfo{ .HighestVersion = D3D_ROOT_SIGNATURE_VERSION_1_1 };
-        ThrowIfFailed(InDevice->CheckFeatureSupport(D3D12_FEATURE_ROOT_SIGNATURE, &rootSigInfo, static_cast<uint32_t>(sizeof(rootSigInfo))));
+        checkFeatureSupport(D3D12_FEATURE_ROOT_SIGNATURE, rootSigInfo);
 
         D3D12_FEATURE_DATA_ARCHITECTURE1 architectureInfo{};
-        ThrowIfFailed(InDevice->CheckFeatureSupport(D3D12_FEATURE_ARCHITECTURE1, &architectureInfo, static_cast<uint32_t>(sizeof(architectureInfo))));
+        checkFeatureSupport(D3D12_FEATURE_ARCHITECTURE1, architectureInfo);
 
         D3D12_FEATURE_DATA_SHADER_CACHE shaderCacheInfo{};
-        ThrowIfFailed(InDevice->CheckFeatureSupport(D3D12_FEATURE_SHADER_CACHE, &shaderCacheInfo, static_cast<uint32_t>(sizeof(shaderCacheInfo))));
+        checkFeatureSupport(D3D12_FEATURE_SHADER_CACHE, shaderCacheInfo);
 
         D3D12_FEATURE_DATA_D3D12_OPTIONS5 options5{};
-        ThrowIfFailed(InDevice->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS5, &options5, static_cast<uint32_t>(sizeof(options5))));
+        checkFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS5, options5);
 
         D3D12_FEATURE_DATA_D3D12_OPTIONS6 options6{};
-        ThrowIfFailed(InDevice->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS6, &options6, static_cast<uint32_t>(sizeof(options6))));
+        checkFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS6, options6);
 
         D3D12_FEATURE_DATA_D3D12_OPTIONS7 options7{};
-        ThrowIfFailed(InDevice->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS7, &options7, static_cast<uint32_t>(sizeof(options7))));
+        checkFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS7, options7);
 
         D3D12_FEATURE_DATA_D3D12_OPTIONS12 options12{};
-        ThrowIfFailed(InDevice->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS12, &options12, static_cast<uint32_t>(sizeof(options12))));
+        checkFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS12, options12);
 
         D3D12_FEATURE_DATA_D3D12_OPTIONS19 options19{};
-        ThrowIfFailed(InDevice->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS19, &options19, static_cast<uint32_t>(sizeof(options19))));
+        checkFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS19, options19);
 
         m_Info = MakeUnique<GPUHardwareInfo>
             (
