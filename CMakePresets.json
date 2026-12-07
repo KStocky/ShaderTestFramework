@@ -9,7 +9,7 @@
     {
       "name": "NinjaBase",
       "hidden": true,
-      "binaryDir": "build",
+      "binaryDir": "build/${presetName}",
       "generator": "Ninja Multi-Config",
       "cacheVariables": {
         "CMAKE_UNITY_BUILD": true,
@@ -33,7 +33,6 @@
     {
       "name": "NinjaNonUnity",
       "inherits": "NinjaBase",
-      "binaryDir": "buildNonUnity",
       "cacheVariables": {
         "CMAKE_CXX_COMPILER": "cl",
         "STF_DISABLE_UNITY_STF": true
@@ -61,7 +60,7 @@
     },
     {
       "name": "VS2022",
-      "binaryDir": "build",
+      "binaryDir": "build/${presetName}",
       "generator": "Visual Studio 17 2022",
       "cacheVariables": {
         "CMAKE_UNITY_BUILD": true,

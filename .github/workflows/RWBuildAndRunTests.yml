@@ -18,14 +18,19 @@ jobs:
       matrix:
         configuration:
          - config: Debug
+           configurePreset: Ninja
            workflow: NinjaBuildAndTest
          - config: Release
+           configurePreset: Ninja
            workflow: NinjaBuildAndTestRelease
          - config: DynDeopt
+           configurePreset: Ninja
            workflow: NinjaBuildAndTestDynamicDeopt
          - config: Debug
+           configurePreset: Clang
            workflow: ClangBuildAndTest
          - config: Release
+           configurePreset: Clang
            workflow: ClangBuildAndTestRelease
 
     steps:
@@ -46,11 +51,11 @@ jobs:
         if: always()
         with:
           files: |
-            build\test\${{ matrix.configuration.config }}\Reports\*.xml
+            build\${{ matrix.configuration.configurePreset }}\test\${{ matrix.configuration.config }}\Reports\*.xml
       
       - name: Publish Test Report
         uses: mikepenz/action-junit-report@v4.3.1
         if: always()
         with:
-          report_paths: build\test\${{ matrix.configuration.config }}\Reports\*.xml
+          report_paths: build\${{ matrix.configuration.configurePreset }}\test\${{ matrix.configuration.config }}\Reports\*.xml
           detailed_summary: true
