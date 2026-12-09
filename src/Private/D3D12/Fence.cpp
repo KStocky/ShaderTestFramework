@@ -1,8 +1,36 @@
 #include "D3D12/Fence.h"
-#include "Utility/Exception.h"
+#include <limits>
 
 namespace stf
 {
+    namespace Errors::Fence
+    {
+        constexpr FixedString DeviceRemovedFormat = "D3D12 device was removed";
+
+        ErrorFragment DeviceRemoved()
+        {
+            return ErrorFragment::Make<DeviceRemovedFormat>();
+        }
+
+        ErrorFragment WaitTimedOut()
+        {
+            return ErrorFragment::Make<"CPU fence wait timed out">();
+        }
+
+        bool IsDeviceRemoved(const Error& InError)
+        {
+            return InError.HasFragmentWithFormat(StringLiteral{ DeviceRemovedFormat.Data });
+        }
+    }
+
+    namespace
+    {
+        Error FenceOperationFailed(const std::string_view InOperation, const HRESULT InResult)
+        {
+            return Error::FromFragment<"{} failed with HRESULT {:#010x}">(InOperation, static_cast<u32>(InResult));
+        }
+    }
+
     Fence::Fence(ObjectToken InToken, CreationParams InParams)
         : Object(InToken)
         , m_Fence(std::move(InParams.Fence))
@@ -10,10 +38,19 @@ namespace stf
     {
     }
 
-    Fence::FencePoint Fence::Signal(ID3D12CommandQueue& InQueue)
+    ExpectedError<Fence::FencePoint> Fence::Signal(ID3D12CommandQueue& InQueue)
     {
-        InQueue.Signal(m_Fence.Get(), m_NextValue);
-        return { m_Fence.Get(), m_NextValue++ };
+        if (const auto hr = InQueue.Signal(m_Fence.Get(), m_NextValue); FAILED(hr))
+        {
+            auto error = FenceOperationFailed("ID3D12CommandQueue::Signal", hr);
+            if (hr == DXGI_ERROR_DEVICE_REMOVED || !GetCompletedValue())
+            {
+                error += Errors::Fence::DeviceRemoved();
+            }
+            return Unexpected{ std::move(error) };
+        }
+
+        return FencePoint{ m_Fence.Get(), m_NextValue++ };
     }
 
     Fence::FencePoint Fence::NextSignal()
@@ -21,29 +58,42 @@ namespace stf
         return FencePoint{ m_Fence.Get(), m_NextValue };
     }
 
-    Fence::Expected<Fence::ECPUWaitResult> Fence::WaitCPU(const FencePoint& InFencePoint) const
+    ExpectedError<void> Fence::WaitCPU(const FencePoint& InFencePoint) const
     {
         return WaitForFencePoint(InFencePoint, INFINITE);
     }
 
-    Fence::Expected<Fence::ECPUWaitResult> Fence::WaitCPU(const FencePoint& InFencePoint, const Milliseconds<u32> InTimeOut) const
+    ExpectedError<void> Fence::WaitCPU(const FencePoint& InFencePoint, const Milliseconds<u32> InTimeOut) const
     {
         return WaitForFencePoint(InFencePoint, InTimeOut.count());
     }
 
-    void Fence::WaitOnQueue(ID3D12CommandQueue& InQueue, const FencePoint& InFencePoint) const
+    ExpectedError<void> Fence::WaitOnQueue(ID3D12CommandQueue& InQueue, const FencePoint& InFencePoint) const
     {
-        ThrowIfFailed(InQueue.Wait(InFencePoint.Fence, InFencePoint.SignalledValue));
+        if (const auto hr = InQueue.Wait(InFencePoint.Fence, InFencePoint.SignalledValue); FAILED(hr))
+        {
+            auto error = FenceOperationFailed("ID3D12CommandQueue::Wait", hr);
+            if (hr == DXGI_ERROR_DEVICE_REMOVED)
+            {
+                error += Errors::Fence::DeviceRemoved();
+            }
+            return Unexpected{ std::move(error) };
+        }
+        return {};
     }
 
-    Fence::Expected<bool> Fence::HasCompleted(const FencePoint& InFencePoint) const
+    ExpectedError<bool> Fence::HasCompleted(const FencePoint& InFencePoint) const
     {
         return Validate(InFencePoint)
-            .transform(
-                [&, this]()
+            .and_then(
+                [this]()
                 {
-                    const auto fenceValue = m_Fence->GetCompletedValue();
-                    return fenceValue >= InFencePoint.SignalledValue;
+                    return GetCompletedValue();
+                })
+            .transform(
+                [&](const u64 InCompletedValue)
+                {
+                    return InCompletedValue >= InFencePoint.SignalledValue;
                 }
             );
     }
@@ -58,56 +108,100 @@ namespace stf
         return GetRaw();
     }
 
-    Fence::Expected<void> Fence::Validate(const FencePoint& InFencePoint) const
+    ExpectedError<void> Fence::Validate(const FencePoint& InFencePoint) const
     {
         if (m_Fence.Get() != InFencePoint.Fence)
         {
-            return Unexpected{ EErrorType::FencePointIsFromAnotherFence };
+            return Unexpected{ Error::FromFragment<"Fence point belongs to a different fence">() };
         }
 
         return {};
     }
 
-    Fence::Expected<Fence::ECPUWaitResult> Fence::WaitForFencePoint(const FencePoint& InFencePoint, const DWORD InTimeout) const
+    ExpectedError<u64> Fence::GetCompletedValue() const
     {
-        
-        return Validate(InFencePoint)
+        const auto value = m_Fence->GetCompletedValue();
+        if (value == std::numeric_limits<u64>::max())
+        {
+            return Unexpected{ Error{ Errors::Fence::DeviceRemoved() } };
+        }
+
+        return value;
+    }
+
+    ExpectedError<void> Fence::WaitForFencePoint(const FencePoint& InFencePoint, const DWORD InTimeout) const
+    {
+        return HasCompleted(InFencePoint)
             .and_then(
-                [&, this]() -> Expected<ECPUWaitResult>
+                [&](const bool InCompleted) -> ExpectedError<void>
                 {
-                    if (m_Fence->GetCompletedValue() > InFencePoint.SignalledValue)
+                    if (InCompleted)
                     {
-                        return ECPUWaitResult::FenceAlreadyReached;
+                        return {};
                     }
 
-                    HANDLE event = CreateEventEx(nullptr, nullptr, false, EVENT_ALL_ACCESS);
-                    if (!event)
+                    HRESULT hr;
+                    DWORD waitResult = WAIT_OBJECT_0;
+                    DWORD waitError = ERROR_SUCCESS;
+                    if (InTimeout == INFINITE)
                     {
-                        return Unexpected{ EErrorType::FencePointIsFromAnotherFence };
+                        hr = m_Fence->SetEventOnCompletion(InFencePoint.SignalledValue, nullptr);
+                    }
+                    else
+                    {
+                        HANDLE event = CreateEventEx(nullptr, nullptr, false, EVENT_ALL_ACCESS);
+                        if (!event)
+                        {
+                            return Unexpected{ Error::FromFragment<"CreateEventEx failed with Win32 error {}">(GetLastError()) };
+                        }
+
+                        hr = m_Fence->SetEventOnCompletion(InFencePoint.SignalledValue, event);
+                        if (SUCCEEDED(hr))
+                        {
+                            waitResult = WaitForSingleObject(event, InTimeout);
+                            if (waitResult == WAIT_FAILED)
+                            {
+                                waitError = GetLastError();
+                            }
+                        }
+                        CloseHandle(event);
                     }
 
-                    m_Fence->SetEventOnCompletion(InFencePoint.SignalledValue, event);
-                    const auto waitResult = WaitForSingleObject(event, InTimeout);
+                    // Device removal also wakes fence waiters.
+                    return GetCompletedValue()
+                        .and_then(
+                            [hr, waitResult, waitError](u64) -> ExpectedError<void>
+                            {
+                                if (FAILED(hr))
+                                {
+                                    auto error = FenceOperationFailed("ID3D12Fence::SetEventOnCompletion", hr);
+                                    if (hr == DXGI_ERROR_DEVICE_REMOVED)
+                                    {
+                                        error += Errors::Fence::DeviceRemoved();
+                                    }
+                                    return Unexpected{ std::move(error) };
+                                }
 
-                    CloseHandle(event);
-
-                    switch (waitResult)
-                    {
-                        case WAIT_OBJECT_0:
-                        {
-                            return ECPUWaitResult::WaitFenceReached;
-                        }
-
-                        case WAIT_TIMEOUT:
-                        {
-                            return ECPUWaitResult::WaitTimedOut;
-                        }
-
-                        default:
-                        {
-                            return Unexpected{ EErrorType::WaitFailed };
-                        }
-                    }
+                                switch (waitResult)
+                                {
+                                    case WAIT_OBJECT_0:
+                                    {
+                                        return {};
+                                    }
+                                    case WAIT_TIMEOUT:
+                                    {
+                                        return Unexpected{ Error{ Errors::Fence::WaitTimedOut() } };
+                                    }
+                                    case WAIT_FAILED:
+                                    {
+                                        return Unexpected{ Error::FromFragment<"WaitForSingleObject failed with Win32 error {}">(waitError) };
+                                    }
+                                    default:
+                                    {
+                                        return Unexpected{ Error::FromFragment<"Unexpected fence wait result: {}">(waitResult) };
+                                    }
+                                }
+                            });
                 });
     }
 }

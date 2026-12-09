@@ -7,6 +7,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
+#include <catch2/matchers/catch_matchers_exception.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
 
 class CommandQueueTestFixture
 {
@@ -33,6 +35,51 @@ protected:
 TEST_CASE_PERSISTENT_FIXTURE( CommandQueueTestFixture, "Scenario: CommandQueueTests")
 {
     using namespace stf;
+
+    GIVEN("A command queue on a dedicated software device with an unsignalled fence point")
+    {
+        const auto dedicatedDevice = Object::New<GPUDevice>(GPUDevice::CreationParams{});
+        const auto queue = dedicatedDevice->CreateCommandQueue(D3D12_COMMAND_QUEUE_DESC{});
+        const auto fencePoint = queue->NextSignal();
+        REQUIRE_FALSE(queue->HasFencePointBeenReached(fencePoint));
+
+        WHEN("The device is removed")
+        {
+            ComPtr<ID3D12Device5> rawDevice;
+            REQUIRE(SUCCEEDED(queue->GetRaw()->GetDevice(IID_PPV_ARGS(rawDevice.GetAddressOf()))));
+            rawDevice->RemoveDevice();
+
+            const auto deviceRemovedMessage = Catch::Matchers::MessageMatches(
+                Catch::Matchers::ContainsSubstring(std::string{ Errors::Fence::DeviceRemoved().Error() }));
+
+            THEN("Polling reports device removal instead of completion")
+            {
+                const auto completion = queue->GetFence().HasCompleted(fencePoint);
+                REQUIRE_FALSE(completion.has_value());
+                REQUIRE(completion.error().HasFragment(Errors::Fence::DeviceRemoved()));
+                REQUIRE_THROWS_MATCHES(queue->HasFencePointBeenReached(fencePoint), std::runtime_error, deviceRemovedMessage);
+            }
+
+            THEN("A timed wait reports device removal")
+            {
+                const auto wait = queue->WaitOnFenceCPU(fencePoint, Milliseconds<u32>{ 100u });
+                REQUIRE_FALSE(wait.has_value());
+                REQUIRE(wait.error().HasFragment(Errors::Fence::DeviceRemoved()));
+            }
+
+            THEN("An untimed wait reports device removal")
+            {
+                const auto untimedWait = queue->WaitOnFenceCPU(fencePoint);
+                REQUIRE_FALSE(untimedWait.has_value());
+                REQUIRE(untimedWait.error().HasFragment(Errors::Fence::DeviceRemoved()));
+            }
+
+            THEN("Flushing throws with a device removal message")
+            {
+                REQUIRE_THROWS_MATCHES(queue->FlushQueue(), std::runtime_error, deviceRemovedMessage);
+            }
+        }
+    }
 
     const auto deviceType = GENERATE
     (
@@ -96,6 +143,19 @@ TEST_CASE_PERSISTENT_FIXTURE( CommandQueueTestFixture, "Scenario: CommandQueueTe
                     REQUIRE_FALSE(copyQueue->HasFencePointBeenReached(futureFencePoint));
                 }
 
+                THEN("Flushing reaches that fence point")
+                {
+                    copyQueue->FlushQueue();
+                    REQUIRE(copyQueue->HasFencePointBeenReached(futureFencePoint));
+                }
+
+                THEN("Waiting for the unsignalled fence point reports a timeout")
+                {
+                    const auto waitResult = copyQueue->WaitOnFenceCPU(futureFencePoint, Milliseconds<u32>{ 0u });
+                    REQUIRE_FALSE(waitResult.has_value());
+                    CHECK(waitResult.error().HasFragment(Errors::Fence::WaitTimedOut()));
+                }
+
                 AND_WHEN("Future fence point is waited on by another queue")
                 {
                     directQueue->WaitOnFenceGPU(futureFencePoint);
@@ -122,7 +182,6 @@ TEST_CASE_PERSISTENT_FIXTURE( CommandQueueTestFixture, "Scenario: CommandQueueTe
                             THEN("Waiting queue is no longer waiting")
                             {
                                 REQUIRE(waitResult.has_value());
-                                REQUIRE((waitResult.value() == Fence::ECPUWaitResult::FenceAlreadyReached || waitResult.value() == Fence::ECPUWaitResult::WaitFenceReached));
                                 REQUIRE(directQueue->HasFencePointBeenReached(waitingFencePoint));
                             }
                         }

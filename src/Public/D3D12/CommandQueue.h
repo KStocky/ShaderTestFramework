@@ -28,8 +28,8 @@ namespace stf
         bool HasFencePointBeenReached(const Fence::FencePoint& InFencePoint) const;
         [[nodiscard]] Fence::FencePoint Signal();
         [[nodiscard]] Fence::FencePoint NextSignal();
-        Fence::Expected<Fence::ECPUWaitResult> WaitOnFenceCPU(const Fence::FencePoint& InFencePoint);
-        Fence::Expected<Fence::ECPUWaitResult> WaitOnFenceCPU(const Fence::FencePoint& InFencePoint, const Milliseconds<u32> InTimeout);
+        ExpectedError<void> WaitOnFenceCPU(const Fence::FencePoint& InFencePoint);
+        ExpectedError<void> WaitOnFenceCPU(const Fence::FencePoint& InFencePoint, const Milliseconds<u32> InTimeout);
         void WaitOnFenceGPU(const Fence::FencePoint& InFencePoint);
         void SyncWithQueue(CommandQueue& InQueue);
         void FlushQueue();
@@ -43,6 +43,8 @@ namespace stf
         D3D12_COMMAND_LIST_TYPE GetType() const;
 
     private:
+
+        [[nodiscard]] ExpectedError<void> TryFlushQueue();
 
         ComPtr<ID3D12CommandQueue> m_Queue = nullptr;
         SharedPtr<Fence> m_Fence = nullptr;
