@@ -30,6 +30,7 @@ set(SOURCES
     Public/D3D12/CommandEngine.h
     Public/D3D12/CommandList.h
     Public/D3D12/CommandQueue.h
+    Public/D3D12/D3DX12Includes.h
     Public/D3D12/Descriptor.h
     Public/D3D12/DescriptorFreeListAllocator.h
     Public/D3D12/DescriptorHeap.h

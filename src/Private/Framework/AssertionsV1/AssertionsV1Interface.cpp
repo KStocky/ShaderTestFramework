@@ -158,6 +158,11 @@ namespace stf::AssertionsV1
                 };
 
 
+#if defined(_MSC_VER) && _MSC_VER >= 1952 && !defined(__clang__) && !defined(STF_PROBE_MSVC_C4864)
+                // MSVC misdiagnoses the non-dependent calls in this lambda. See the C4864 probe in test/CMakeLists.txt.
+#pragma warning(push)
+#pragma warning(disable : 4864)
+#endif
                 const auto concreteWriter =
                     [generateMultiLengthConcreteWriter](const EHLSLFundamentalBaseType InType, const EHLSLFundamentalTypeBits InNumBits)
                     {
@@ -183,6 +188,9 @@ namespace stf::AssertionsV1
                             std::unreachable();
                         }
                     }(type, numBytes);
+#if defined(_MSC_VER) && _MSC_VER >= 1952 && !defined(__clang__) && !defined(STF_PROBE_MSVC_C4864)
+#pragma warning(pop)
+#endif
 
 
                 std::stringstream ret;

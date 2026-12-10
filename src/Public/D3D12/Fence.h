@@ -1,7 +1,7 @@
 #pragma once
 #include "Platform.h"
 
-#include "Utility/Expected.h"
+#include "Utility/Error.h"
 #include "Utility/Object.h"
 #include "Utility/Pointer.h"
 #include "Utility/Time.h"
@@ -9,6 +9,13 @@
 
 namespace stf
 {
+    namespace Errors::Fence
+    {
+        ErrorFragment DeviceRemoved();
+        ErrorFragment WaitTimedOut();
+        bool IsDeviceRemoved(const Error& InError);
+    }
+
     class Fence 
         : public Object
     {
@@ -36,40 +43,24 @@ namespace stf
             u64 InitialValue = 0;
         };
 
-        enum class EErrorType
-        {
-            FencePointIsFromAnotherFence,
-            ErrorCreatingEvent,
-            WaitFailed
-        };
-
-        enum class ECPUWaitResult
-        {
-            FenceAlreadyReached,
-            WaitTimedOut,
-            WaitFenceReached
-        };
-
-        template<typename T>
-        using Expected = Expected<T, EErrorType>;
-
         Fence(ObjectToken, CreationParams InParams);
 
-        [[nodiscard]] FencePoint Signal(ID3D12CommandQueue& InQueue);
+        [[nodiscard]] ExpectedError<FencePoint> Signal(ID3D12CommandQueue& InQueue);
         [[nodiscard]] FencePoint NextSignal();
-        Expected<ECPUWaitResult> WaitCPU(const FencePoint& InFencePoint) const;
-        Expected<ECPUWaitResult> WaitCPU(const FencePoint& InFencePoint, const Milliseconds<u32> InTimeout) const;
-        void WaitOnQueue(ID3D12CommandQueue& InQueue, const FencePoint& InFencePoint) const;
-        Expected<bool> HasCompleted(const FencePoint& InFencePoint) const;
+        ExpectedError<void> WaitCPU(const FencePoint& InFencePoint) const;
+        ExpectedError<void> WaitCPU(const FencePoint& InFencePoint, const Milliseconds<u32> InTimeOut) const;
+        ExpectedError<void> WaitOnQueue(ID3D12CommandQueue& InQueue, const FencePoint& InFencePoint) const;
+        ExpectedError<bool> HasCompleted(const FencePoint& InFencePoint) const;
 
         ID3D12Fence* GetRaw() const;
         operator ID3D12Fence* () const;
 
     private:
 
-        Expected<void> Validate(const FencePoint& InFencePoint) const;
+        ExpectedError<void> Validate(const FencePoint& InFencePoint) const;
+        ExpectedError<u64> GetCompletedValue() const;
 
-        Expected<ECPUWaitResult> WaitForFencePoint(const FencePoint& InFencePoint, DWORD InTimeout) const;
+        ExpectedError<void> WaitForFencePoint(const FencePoint& InFencePoint, DWORD InTimeout) const;
 
         ComPtr<ID3D12Fence1> m_Fence = nullptr;
         u64 m_NextValue = 0;

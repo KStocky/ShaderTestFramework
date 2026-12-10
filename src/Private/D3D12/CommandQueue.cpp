@@ -2,7 +2,8 @@
 
 #include "D3D12/CommandList.h"
 
-#include "Utility/Exception.h"
+#include <exception>
+#include <tuple>
 
 namespace stf
 {
@@ -15,17 +16,27 @@ namespace stf
 
     CommandQueue::~CommandQueue()
     {
-        FlushQueue();
+        std::ignore = TryFlushQueue().or_else(
+            [](const Error& InError) -> ExpectedError<void>
+            {
+                if (Errors::Fence::IsDeviceRemoved(InError))
+                {
+                    return {};
+                }
+
+                // It isn't safe to release a queue that may still have work in flight.
+                std::terminate();
+            });
     }
 
     bool CommandQueue::HasFencePointBeenReached(const Fence::FencePoint& InFencePoint) const
     {
-        return ThrowIfUnexpected(m_Fence->HasCompleted(InFencePoint));
+        return ThrowIfError(m_Fence->HasCompleted(InFencePoint));
     }
 
     Fence::FencePoint CommandQueue::Signal()
     {
-        return m_Fence->Signal(*m_Queue.Get());
+        return ThrowIfError(m_Fence->Signal(*m_Queue.Get()));
     }
 
     Fence::FencePoint CommandQueue::NextSignal()
@@ -33,19 +44,19 @@ namespace stf
         return m_Fence->NextSignal();
     }
 
-    Fence::Expected<Fence::ECPUWaitResult> CommandQueue::WaitOnFenceCPU(const Fence::FencePoint& InFencePoint)
+    ExpectedError<void> CommandQueue::WaitOnFenceCPU(const Fence::FencePoint& InFencePoint)
     {
         return m_Fence->WaitCPU(InFencePoint);
     }
 
-    Fence::Expected<Fence::ECPUWaitResult> CommandQueue::WaitOnFenceCPU(const Fence::FencePoint& InFencePoint, const Milliseconds<u32> InTimeout)
+    ExpectedError<void> CommandQueue::WaitOnFenceCPU(const Fence::FencePoint& InFencePoint, const Milliseconds<u32> InTimeout)
     {
         return m_Fence->WaitCPU(InFencePoint, InTimeout);
     }
 
     void CommandQueue::WaitOnFenceGPU(const Fence::FencePoint& InFencePoint)
     {
-        m_Fence->WaitOnQueue(*m_Queue.Get(), InFencePoint);
+        ThrowIfError(m_Fence->WaitOnQueue(*m_Queue.Get(), InFencePoint));
     }
 
     void CommandQueue::SyncWithQueue(CommandQueue& InQueue)
@@ -55,7 +66,17 @@ namespace stf
 
     void CommandQueue::FlushQueue()
     {
-        ThrowIfUnexpected(WaitOnFenceCPU(Signal()));
+        ThrowIfError(TryFlushQueue());
+    }
+
+    ExpectedError<void> CommandQueue::TryFlushQueue()
+    {
+        return m_Fence->Signal(*m_Queue.Get())
+            .and_then(
+                [this](const Fence::FencePoint& InPoint)
+                {
+                    return WaitOnFenceCPU(InPoint);
+                });
     }
 
     void CommandQueue::ExecuteCommandList(CommandList& InList)

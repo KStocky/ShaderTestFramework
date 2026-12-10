@@ -8,13 +8,24 @@ project(
     DESCRIPTION "A testing framework for shader code"
     LANGUAGES CXX )
 
+if(DEFINED CMAKE_C_COMPILER)
+    message(VERBOSE "Ignoring CMAKE_C_COMPILER='${CMAKE_C_COMPILER}': only C++ is enabled.")
+endif()
+
 if(MSVC_VERSION VERSION_LESS 1944)
     message(FATAL_ERROR "Shader Test Framework requires at least MSVC 1944 (Visual Studio 2022 17.14 ). You have ${MSVC_VERSION} installed. Please update your installation of VS 2022 to latest or if you have a later version installed point CMake to it using the toolset configuration preset.")
 endif()
 
-if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang"
-   AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 19)
-    message(FATAL_ERROR "Requires clang-cl 19 or newer")
+if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    if(CMAKE_CXX_COMPILER_VERSION VERSION_LESS 19)
+        message(FATAL_ERROR "Requires clang-cl 19 or newer")
+    endif()
+
+    include(CheckCXXSourceCompiles)
+    check_cxx_source_compiles("#include <version>\nint main() { return 0; }" STF_CLANG_MSVC_STL_COMPATIBLE)
+    if(NOT STF_CLANG_MSVC_STL_COMPATIBLE)
+        message(FATAL_ERROR "clang-cl ${CMAKE_CXX_COMPILER_VERSION} could not build with the selected MSVC standard library. Use a matching Visual Studio developer environment or update the bundled Clang component.")
+    endif()
 endif()
 
 list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/cmake")

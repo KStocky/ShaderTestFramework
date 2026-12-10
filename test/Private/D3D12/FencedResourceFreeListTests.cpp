@@ -196,7 +196,6 @@ TEST_CASE_PERSISTENT_FIXTURE(FencedResourceFreeListTestFixture, "Scenario: Fence
                             const auto waitResult = directQueue->WaitOnFenceCPU(nextDirectFence, Milliseconds<u32>{ 1u });
 
                             REQUIRE(waitResult.has_value());
-                            REQUIRE((waitResult.value() == Fence::ECPUWaitResult::FenceAlreadyReached || waitResult.value() == Fence::ECPUWaitResult::WaitFenceReached));
                             REQUIRE(directQueue->HasFencePointBeenReached(nextDirectFence));
 
                             AND_WHEN("resource is requested again")

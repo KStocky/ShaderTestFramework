@@ -170,7 +170,6 @@ TEST_CASE_PERSISTENT_FIXTURE(FencedResourcePoolTestFixture, "Scenario: FencedRes
                             THEN("No longer waiting on fence")
                             {
                                 REQUIRE(waitResult.has_value());
-                                REQUIRE((waitResult.value() == Fence::ECPUWaitResult::FenceAlreadyReached || waitResult.value() == Fence::ECPUWaitResult::WaitFenceReached));
                                 REQUIRE(directQueue->HasFencePointBeenReached(nextDirectFence));
                             }
 
@@ -232,7 +231,6 @@ TEST_CASE_PERSISTENT_FIXTURE(FencedResourcePoolTestFixture, "Scenario: FencedRes
                             THEN("queue is no longer executing work")
                             {
                                 REQUIRE(waitResult.has_value());
-                                REQUIRE((waitResult.value() == Fence::ECPUWaitResult::FenceAlreadyReached || waitResult.value() == Fence::ECPUWaitResult::WaitFenceReached));
                                 REQUIRE(directQueue->HasFencePointBeenReached(nextDirectFence));
                             }
 

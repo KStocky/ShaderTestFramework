@@ -1,6 +1,19 @@
 include(AssetDependencyManagement)
 include(ExternalProjects)
 
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" AND MSVC_VERSION GREATER_EQUAL 1952)
+    add_library(STFMSVCC4864Probe OBJECT EXCLUDE_FROM_ALL
+        ../src/Private/Framework/AssertionsV1/AssertionsV1Interface.cpp)
+    target_link_libraries(STFMSVCC4864Probe PRIVATE ShaderTestFramework)
+    target_compile_definitions(STFMSVCC4864Probe PRIVATE STF_PROBE_MSVC_C4864)
+    target_compile_options(STFMSVCC4864Probe PRIVATE /W4 /we4864)
+    add_test(NAME MSVC.C4864WorkaroundStillNeeded
+        COMMAND "${CMAKE_COMMAND}"
+            "-DBUILD_DIR=${CMAKE_BINARY_DIR}"
+            "-DCONFIG=$<CONFIG>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/CheckMSVCC4864.cmake")
+endif()
+
 add_executable(ShaderTestFrameworkTests)
 asset_dependency_init(ShaderTestFrameworkTests)
 

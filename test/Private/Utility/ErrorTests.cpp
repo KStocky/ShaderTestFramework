@@ -6,8 +6,10 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
+#include <catch2/matchers/catch_matchers_exception.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 #include <format>
+#include <memory>
 #include <sstream>
 #include <string_view>
 #include <utility>
@@ -204,6 +206,7 @@ SCENARIO("Error Tests")
 {
     using namespace stf;
     using Catch::Matchers::ContainsSubstring;
+    using Catch::Matchers::MessageMatches;
 
     GIVEN("Default constructed error")
     {
@@ -331,6 +334,50 @@ SCENARIO("Error Tests")
                     REQUIRE_THAT(error3, ErrorContainsFormat(frag3.Format()));
                     REQUIRE_THAT(error3, ErrorContainsFormat(frag4.Format()));
                 }
+            }
+        }
+    }
+    GIVEN("A successful expected with a move-only value")
+    {
+        ExpectedError<std::unique_ptr<int>> result{ std::make_unique<int>(42) };
+
+        WHEN("Passed to ThrowIfError")
+        {
+            const auto value = ThrowIfError(std::move(result));
+
+            THEN("The value is returned")
+            {
+                REQUIRE(value);
+                REQUIRE(*value == 42);
+            }
+        }
+    }
+
+    GIVEN("A successful expected without a value")
+    {
+        ExpectedError<void> result;
+
+        WHEN("Passed to ThrowIfError")
+        {
+            THEN("No exception is thrown")
+            {
+                REQUIRE_NOTHROW(ThrowIfError(std::move(result)));
+            }
+        }
+    }
+
+    GIVEN("A failed expected with multiple error fragments")
+    {
+        auto error = Error::FromFragment<"Operation failed with code {}">(42);
+        error += ErrorFragment::Make<"While waiting">();
+        ExpectedError<void> result{ Unexpected{ std::move(error) } };
+
+        WHEN("Passed to ThrowIfError")
+        {
+            THEN("The exception message contains both fragments")
+            {
+                REQUIRE_THROWS_MATCHES(ThrowIfError(std::move(result)), std::runtime_error,
+                    MessageMatches(ContainsSubstring("While waiting") && ContainsSubstring("Operation failed with code 42")));
             }
         }
     }

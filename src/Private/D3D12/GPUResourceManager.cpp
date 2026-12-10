@@ -3,7 +3,7 @@
 
 #include "Utility/Math.h"
 
-#include <d3dx12/d3dx12.h>
+#include "D3D12/D3DX12Includes.h"
 
 namespace stf
 {

@@ -9,7 +9,8 @@ void Test()
     CREATE_STRING(expected, EXPECTED_STRING);
 
     ASSERT(AreEqual, actual.Size, expected.Size);
-    for (uint i = 0; i < actual.Size; ++i)
+    const uint wordCount = ttl::aligned_offset(actual.Size, sizeof(uint)) / sizeof(uint);
+    for (uint i = 0; i < wordCount; ++i)
     {
         ASSERT(AreEqual, actual.Data[i], expected.Data[i]);
     }

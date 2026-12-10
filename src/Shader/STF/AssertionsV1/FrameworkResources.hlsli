@@ -18,32 +18,32 @@ namespace stf
                 uint SizeData;
                 uint SizeSection;
 
-                uint BeginMeta()
+                uint BeginMeta() const
                 {
                     return Begin;
                 }
 
-                uint Num()
+                uint Num() const
                 {
                     return NumMeta;
                 }
 
-                uint SizeInBytesOfMeta()
+                uint SizeInBytesOfMeta() const
                 {
                     return ttl::aligned_offset(sizeof(MetaDataType) * NumMeta, 8u);
                 }
 
-                uint BeginData()
+                uint BeginData() const
                 {
                     return BeginMeta() + SizeInBytesOfMeta();
                 }
 
-                uint SizeInBytesOfData()
+                uint SizeInBytesOfData() const
                 {
                     return SizeData;
                 }
 
-                uint SizeInBytesOfSection()
+                uint SizeInBytesOfSection() const
                 {
                     return SizeSection;
                 }

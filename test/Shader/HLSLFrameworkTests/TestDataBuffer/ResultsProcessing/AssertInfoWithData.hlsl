@@ -4,12 +4,12 @@ struct TestType
 {
     uint Value;
 
-    bool operator==(TestType In)
+    bool operator==(TestType In) const
     {
         return In.Value == Value;
     }
 
-    bool operator!=(TestType In)
+    bool operator!=(TestType In) const
     {
         return In.Value != Value;
     }
@@ -19,12 +19,12 @@ struct TestTypeWithTypeIdNoWriter
 {
     uint Value;
 
-    bool operator==(TestTypeWithTypeIdNoWriter In)
+    bool operator==(TestTypeWithTypeIdNoWriter In) const
     {
         return In.Value == Value;
     }
 
-    bool operator!=(TestTypeWithTypeIdNoWriter In)
+    bool operator!=(TestTypeWithTypeIdNoWriter In) const
     {
         return In.Value != Value;
     }
@@ -34,12 +34,12 @@ struct TestTypeWithTypeIdAndWriter
 {
     uint Value;
 
-    bool operator==(TestTypeWithTypeIdAndWriter In)
+    bool operator==(TestTypeWithTypeIdAndWriter In) const
     {
         return In.Value == Value;
     }
 
-    bool operator!=(TestTypeWithTypeIdAndWriter In)
+    bool operator!=(TestTypeWithTypeIdAndWriter In) const
     {
         return In.Value != Value;
     }
@@ -50,12 +50,12 @@ struct TestTypeLargeWithTypeIdAndWriter
     uint Value;
     uint2 A;
 
-    bool operator==(TestTypeLargeWithTypeIdAndWriter In)
+    bool operator==(TestTypeLargeWithTypeIdAndWriter In) const
     {
         return In.Value == Value;
     }
 
-    bool operator!=(TestTypeLargeWithTypeIdAndWriter In)
+    bool operator!=(TestTypeLargeWithTypeIdAndWriter In) const
     {
         return In.Value != Value;
     }
@@ -66,12 +66,12 @@ struct TestTypeLargeWithNoTypeIdAndWriter
     uint Value;
     uint2 A;
 
-    bool operator==(TestTypeLargeWithNoTypeIdAndWriter In)
+    bool operator==(TestTypeLargeWithNoTypeIdAndWriter In) const
     {
         return In.Value == Value;
     }
 
-    bool operator!=(TestTypeLargeWithNoTypeIdAndWriter In)
+    bool operator!=(TestTypeLargeWithNoTypeIdAndWriter In) const
     {
         return In.Value != Value;
     }
@@ -81,12 +81,12 @@ struct TestTypeWithNoTypeIdAndWriter
 {
     uint Value;
 
-    bool operator==(TestTypeWithNoTypeIdAndWriter In)
+    bool operator==(TestTypeWithNoTypeIdAndWriter In) const
     {
         return In.Value == Value;
     }
 
-    bool operator!=(TestTypeWithNoTypeIdAndWriter In)
+    bool operator!=(TestTypeWithNoTypeIdAndWriter In) const
     {
         return In.Value != Value;
     }
@@ -96,12 +96,12 @@ struct TestTypeWithVaryingSize
 {
     uint Value;
 
-    bool operator==(TestTypeWithVaryingSize In)
+    bool operator==(TestTypeWithVaryingSize In) const
     {
         return In.Value == Value;
     }
 
-    bool operator!=(TestTypeWithVaryingSize In)
+    bool operator!=(TestTypeWithVaryingSize In) const
     {
         return In.Value != Value;
     }

@@ -7,7 +7,7 @@ struct MyType
 {
     uint Data[InNum];
 
-    bool operator==(MyType Other)
+    bool operator==(MyType Other) const
     {
         return false;
     }

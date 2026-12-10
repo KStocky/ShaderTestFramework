@@ -81,7 +81,7 @@ Simply build the project using the `NinjaDynamicDeopt` build preset found in [CM
 
 ## Building with Clang
 
-STF now supports building with clang. There are presets for Debug (`Clang`) and Release (`ClangRelease`) in [CMakePresets.json](../CMakePresets.json)
+STF has Clang build presets for Debug (`Clang`) and Release (`ClangRelease`) in [CMakePresets.json](../CMakePresets.json). Install the **C++ Clang Compiler for Windows** component and run these presets from an x64 Visual Studio developer prompt so the Windows SDK tools are available. The Clang presets use the compiler bundled with that Visual Studio installation, not a standalone copy on `PATH`. If `VCINSTALLDIR` is unset, they locate Visual Studio using `vswhere`.
 
 > [!NOTE]
-> The project is known to compile with Clang 19, and Clang 20. The project is not likely to compile with Clang 18 or older.
+> STF requires Clang 19 or newer, but your MSVC standard library may require a newer Clang. Use `cmake --preset Clang --fresh` if the build directory was previously configured with a different compiler.

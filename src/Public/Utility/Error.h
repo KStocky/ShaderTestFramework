@@ -13,6 +13,7 @@
 #include <iterator>
 #include <ostream>
 #include <ranges>
+#include <stdexcept>
 #include <string_view>
 #include <vector>
 
@@ -256,6 +257,17 @@ struct std::formatter<stf::Error> : std::formatter<string_view> {
 
 namespace stf
 {
+    template<typename T>
+    T ThrowIfError(Expected<T, Error>&& InExpected)
+    {
+        if (!InExpected)
+        {
+            throw std::runtime_error(std::format("{}", InExpected.error()));
+        }
+
+        return *std::move(InExpected);
+    }
+
     inline std::ostream& operator<<(std::ostream& InOutStream, const Error& InError)
     {
         std::print(InOutStream, "{}", InError);

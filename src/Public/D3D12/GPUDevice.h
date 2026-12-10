@@ -20,7 +20,7 @@
 #include <d3d12.h>
 #include <d3d12sdklayers.h>
 #include <dxgi1_6.h>
-#include <d3dx12/d3dx12.h>
+#include "D3D12/D3DX12Includes.h"
 
 namespace stf
 {
@@ -241,7 +241,7 @@ namespace stf
         void CacheHardwareInfo(ID3D12Device12* InDevice, IDXGIAdapter4* InAdapter);
         u32 GetDescriptorSize(const D3D12_DESCRIPTOR_HEAP_TYPE InType) const;
 
-        ComPtr<ID3D12Device12> m_Device = nullptr;
+        ComPtr<ID3D12Device17> m_Device = nullptr;
 
         UniquePtr<GPUHardwareInfo> m_Info = nullptr;
 
